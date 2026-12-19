@@ -8,7 +8,10 @@ const KEYS = {
   SETTINGS: 'melodexa_settings_v1',
   SEARCH_HISTORY: 'melodexa_search_history_v1',
   SAVED_COLLECTION: 'melodexa_saved_collection_v1',
+  LISTEN_DAYS: 'melodexa_listen_days_v1',
 };
+
+const UI_V2_FLAG = 'melodexa_ui_v2_applied';
 
 const LEGACY_KEY_PREFIX = 'sonora_';
 
@@ -46,6 +49,40 @@ export interface PersistedLibraryState {
   settings: PlayerSettings;
   searchHistory: string[];
   savedCollection: SavedCollectionItem[];
+}
+
+/**
+ * v2 interface defaults: Liquid Glass dock and Paper style replace the old
+ * Material style. Applied once per browser so later choices are respected.
+ */
+function migrateUiV2(settings: PlayerSettings): PlayerSettings {
+  const legacyStyle = (settings.uiStyle as string) === 'material';
+  let applied = false;
+  try {
+    applied = window.localStorage.getItem(UI_V2_FLAG) === '1';
+    if (!applied) window.localStorage.setItem(UI_V2_FLAG, '1');
+  } catch {
+    // storage unavailable
+  }
+  const next = { ...settings };
+  if (legacyStyle) next.uiStyle = 'paper';
+  if (!applied) next.dockStyle = 'liquid-glass';
+  return next;
+}
+
+export function loadListenDays(): string[] {
+  if (typeof window === 'undefined') return [];
+  const raw = safeParse<unknown>(window.localStorage.getItem(KEYS.LISTEN_DAYS), []);
+  return Array.isArray(raw) ? raw.filter((d): d is string => typeof d === 'string') : [];
+}
+
+export function saveListenDays(days: string[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(KEYS.LISTEN_DAYS, JSON.stringify(days.slice(-800)));
+  } catch {
+    // ignore quota errors
+  }
 }
 
 function safeParse<T>(raw: string | null, fallback: T): T {
@@ -103,13 +140,13 @@ export function loadLibraryState(): PersistedLibraryState {
       window.localStorage.getItem(KEYS.PLAYLISTS),
       seed.playlists
     ),
-    settings: {
+    settings: migrateUiV2({
       ...DEFAULT_SETTINGS,
       ...safeParse<Partial<PlayerSettings>>(
         window.localStorage.getItem(KEYS.SETTINGS),
         {}
       ),
-    },
+    }),
     searchHistory: safeParse<string[]>(
       window.localStorage.getItem(KEYS.SEARCH_HISTORY),
       ['Daft Punk', 'The Weeknd', 'Lofi Chill']
