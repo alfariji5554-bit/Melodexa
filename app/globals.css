@@ -20,8 +20,8 @@
     --m3-primary-soft: rgba(27, 95, 199, 0.12);
     --m3-ring: rgba(27, 95, 199, 0.35);
     --lyrics-neutral-active: #0F172A;
-    --lyrics-neutral-inactive: rgba(15, 23, 42, 0.34);
-    --lyrics-theme-inactive: rgba(15, 23, 42, 0.32);
+    --lyrics-neutral-inactive: rgba(15, 23, 42, 0.5);
+    --lyrics-theme-inactive: rgba(15, 23, 42, 0.48);
   }
 
   .dark {
@@ -38,8 +38,8 @@
     --m3-primary-soft: rgba(168, 199, 250, 0.14);
     --m3-ring: rgba(168, 199, 250, 0.45);
     --lyrics-neutral-active: #F8FAFC;
-    --lyrics-neutral-inactive: rgba(248, 250, 252, 0.34);
-    --lyrics-theme-inactive: rgba(226, 232, 240, 0.32);
+    --lyrics-neutral-inactive: rgba(248, 250, 252, 0.52);
+    --lyrics-theme-inactive: rgba(226, 232, 240, 0.5);
   }
 
   .dark.pure-black {
