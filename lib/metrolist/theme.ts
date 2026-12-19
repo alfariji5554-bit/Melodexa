@@ -313,7 +313,7 @@ export function resolveMetrolistTheme(
   const palette = METROLIST_ACCENT_PALETTES[activePreset] || METROLIST_ACCENT_PALETTES.metrolist;
   const accent = isDark ? palette.dark : palette.light;
 
-  const uiStyle = settings.uiStyle || 'material';
+  const uiStyle = settings.uiStyle === 'neobrutalism' ? 'neobrutalism' : 'paper';
   let accentTokens = accent;
   let surfaces: {
     bg: string;
@@ -346,10 +346,10 @@ export function resolveMetrolistTheme(
           surfaceHigh: '#FFE9BF',
           border: ink,
         };
-  } else if (uiStyle === 'paper') {
+  } else {
     surfaces = isDark
       ? {
-          bg: settings.pureBlack ? '#0B0A08' : '#1B1915',
+          bg: settings.pureBlack ? '#000000' : '#1B1915',
           surface: '#252219',
           surfaceHigh: '#2F2B20',
           border: 'rgba(240, 232, 214, 0.12)',
@@ -359,27 +359,6 @@ export function resolveMetrolistTheme(
           surface: '#FBF8F1',
           surfaceHigh: '#EAE3D2',
           border: 'rgba(60, 48, 24, 0.14)',
-        };
-  } else {
-    surfaces = isDark
-      ? settings.pureBlack
-        ? {
-            bg: '#000000',
-            surface: '#0C0C0F',
-            surfaceHigh: '#16161B',
-            border: 'rgba(255, 255, 255, 0.10)',
-          }
-        : {
-            bg: '#111216',
-            surface: '#1A1B20',
-            surfaceHigh: '#23252C',
-            border: 'rgba(255, 255, 255, 0.08)',
-          }
-      : {
-          bg: '#F7F8FC',
-          surface: '#FFFFFF',
-          surfaceHigh: '#EDF0F7',
-          border: 'rgba(15, 23, 42, 0.08)',
         };
   }
 
