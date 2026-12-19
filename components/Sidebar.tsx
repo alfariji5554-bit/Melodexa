@@ -6,9 +6,9 @@ import {
   Home,
   Library,
   ListMusic,
+  CircleUserRound,
   Plus,
   Search,
-  Settings,
 } from 'lucide-react';
 import { useMusic } from './MusicProvider';
 import type { NavTab } from '@/lib/metrolist/types';
@@ -19,7 +19,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ 
   { id: 'search', label: 'Search', icon: Search },
   { id: 'charts', label: 'Explore', icon: Compass },
   { id: 'library', label: 'Library', icon: Library },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'you', label: 'You', icon: CircleUserRound },
 ];
 
 export function Sidebar() {
@@ -37,23 +37,13 @@ export function Sidebar() {
       aria-label="Primary navigation"
       className="hidden lg:flex flex-col w-64 shrink-0 h-[calc(100vh-2rem)] sticky top-4 ml-4 my-4 rounded-3xl liquid-glass p-4 justify-between"
     >
-      <div className="flex flex-col gap-6 min-h-0 flex-1">
-        {/* Brand Wordmark */}
-        <div className="px-2 pt-1 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setActiveTab('home')}
-            className="text-xl font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 text-left"
-          >
-            Melodexa
-          </button>
-        </div>
-
+      <div className="flex flex-col gap-6 min-h-0 flex-1 pt-1">
         {/* Main Navigation */}
         <nav className="flex flex-col gap-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id && !detailTarget;
+            const owner = activeTab === 'settings' ? 'you' : activeTab;
+            const isActive = owner === item.id && !detailTarget;
             return (
               <button
                 key={item.id}
