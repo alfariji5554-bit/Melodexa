@@ -9,13 +9,14 @@ import { HomeView } from '@/components/HomeView';
 import { LibraryView } from '@/components/LibraryView';
 import { LiquidGlassFilterDefs } from '@/components/LiquidGlassSurface';
 import { MiniPlayer } from '@/components/MiniPlayer';
-import { MobileBottomTabs, MobileTopBar } from '@/components/MobileNav';
+import { MobileBottomTabs } from '@/components/MobileNav';
 import { MusicProvider, useMusic } from '@/components/MusicProvider';
 import { NowPlayingSheet } from '@/components/NowPlayingSheet';
 import { PlaylistPickerModal } from '@/components/PlaylistPickerModal';
 import { SearchView } from '@/components/SearchView';
 import { SettingsView } from '@/components/SettingsView';
 import { Sidebar } from '@/components/Sidebar';
+import { YouView } from '@/components/YouView';
 import { PageTransition } from '@/components/PageTransition';
 import { SmoothScroll } from '@/components/SmoothScroll';
 
@@ -47,16 +48,14 @@ function MelodexaShell() {
       </div>
 
       {/* iPhone 17 / 18 Dynamic Island & Background Popup Engine */}
-      <DynamicIsland />
+      {(activeTab === 'you' || activeTab === 'settings') && <DynamicIsland />}
       <DynamicIslandPopup />
 
       <Sidebar />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <MobileTopBar />
-
         <main
-          className={`flex-1 px-4 sm:px-8 pt-5 lg:pt-14 max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
+          className={`flex-1 px-4 sm:px-8 pt-[calc(1.25rem+env(safe-area-inset-top))] lg:pt-14 max-w-7xl w-full mx-auto pb-[calc(10rem+env(safe-area-inset-bottom))] ${
             currentTrack ? 'lg:pb-32' : 'lg:pb-14'
           }`}
         >
@@ -73,6 +72,8 @@ function MelodexaShell() {
               <ChartsView />
             ) : activeTab === 'library' ? (
               <LibraryView />
+            ) : activeTab === 'you' ? (
+              <YouView />
             ) : (
               <SettingsView />
             )}
