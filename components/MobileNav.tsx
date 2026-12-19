@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Compass,
+  CircleUserRound,
   Home,
   Library,
   Loader2,
@@ -31,9 +31,15 @@ const MOBILE_TABS: Array<{
 }> = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'search', label: 'Search', icon: Search },
-  { id: 'charts', label: 'Explore', icon: Compass },
   { id: 'library', label: 'Library', icon: Library },
+  { id: 'you', label: 'You', icon: CircleUserRound },
 ];
+
+/** Sub-pages light up the tab that owns them */
+const TAB_OWNER: Partial<Record<NavTab, NavTab>> = {
+  settings: 'you',
+  charts: 'home',
+};
 
 const LIQUID_SPRING = {
   type: 'spring' as const,
@@ -207,8 +213,9 @@ export function MobileBottomTabs() {
     }
   };
 
+  const ownerTab = TAB_OWNER[activeTab] ?? activeTab;
   const activeTabIndex = MOBILE_TABS.findIndex(
-    (t) => t.id === activeTab && !detailTarget
+    (t) => t.id === ownerTab && !detailTarget
   );
   const activeTabSpec =
     activeTabIndex >= 0 ? MOBILE_TABS[activeTabIndex] : MOBILE_TABS[0];
