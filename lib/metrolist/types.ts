@@ -97,7 +97,7 @@ export type AccentPreset =
   | 'sakura'
   | 'graphite';
 
-export type UiStyle = 'material' | 'neobrutalism' | 'paper';
+export type UiStyle = 'neobrutalism' | 'paper';
 
 export type ContentRegion = 'ID' | 'US' | 'JP' | 'KR' | 'GB';
 
@@ -208,7 +208,13 @@ export interface LyricsPayload {
   source: 'lrclib' | 'ytmusic' | 'none';
 }
 
-export type NavTab = 'home' | 'search' | 'charts' | 'library' | 'settings';
+export type NavTab =
+  | 'home'
+  | 'search'
+  | 'charts'
+  | 'library'
+  | 'you'
+  | 'settings';
 
 export type DetailTarget =
   | { kind: 'album'; id: string; title?: string; thumbnail?: string }
