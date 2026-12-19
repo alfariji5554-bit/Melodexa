@@ -35,7 +35,10 @@ import {
   saveSearchHistory,
   saveSettings,
   type SavedCollectionItem,
+  loadListenDays,
+  saveListenDays,
 } from '@/lib/metrolist/storage';
+import { recordListenDay } from '@/lib/metrolist/streak';
 import {
   BACKGROUND_RECOVERY_DELAYS_MS,
   buildMediaSessionPosition,
@@ -168,6 +171,8 @@ interface MusicContextValue {
 
   // Library & Metrolist history
   history: PlayEvent[];
+  /** Local calendar days (YYYY-MM-DD) with at least one play, for the streak */
+  listenDays: string[];
   likedTracks: Track[];
   isLiked: (videoId: string) => boolean;
   toggleLike: (track: Track) => void;
@@ -211,8 +216,25 @@ export function useMusic(): MusicContextValue {
   return ctx;
 }
 
+async function fetchLyricsPayload(track: Track): Promise<LyricsPayload> {
+  const params = new URLSearchParams({
+    videoId: track.videoId,
+    title: track.title,
+    artist: track.artist,
+    duration: String(track.duration ?? 0),
+  });
+  try {
+    const res = await fetch(`/api/music/lyrics?${params.toString()}`);
+    return (await res.json()) as LyricsPayload;
+  } catch {
+    return { synced: false, lines: [], plainText: null, source: 'none' };
+  }
+}
+
 export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
+  const [listenDays, setListenDays] = useState<string[]>([]);
+  const lyricsCacheRef = useRef<Map<string, LyricsPayload>>(new Map());
   const [activeTab, setActiveTabState] = useState<NavTab>('home');
   const [detailTarget, setDetailTarget] = useState<DetailTarget | null>(null);
 
@@ -398,6 +420,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       setSettings(loaded.settings);
       setSearchHistory(loaded.searchHistory);
       setSavedCollection(loaded.savedCollection);
+      setListenDays(loadListenDays());
       setHydrated(true);
     });
     return () => {
@@ -430,7 +453,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       },
       currentTrack
     );
-    root.setAttribute('data-ui', settings.uiStyle || 'material');
+    root.setAttribute('data-ui', settings.uiStyle === 'neobrutalism' ? 'neobrutalism' : 'paper');
     root.style.setProperty('--m3-ink', tokens.ink);
     root.style.setProperty('--m3-fill', tokens.fill);
     root.style.setProperty('--m3-bg', tokens.bg);
@@ -628,6 +651,13 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       setCurrentTime(0);
       setDuration(currentTrack.duration ?? 210);
 
+      // Record today as a listening day (streak)
+      setListenDays((prev) => {
+        const next = recordListenDay(prev);
+        if (next !== prev) saveListenDays(next);
+        return next;
+      });
+
       // Record play in Metrolist history
       setHistory((prev) => {
         const updated = recordTrackPlay(prev, currentTrack);
@@ -635,25 +665,28 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         return updated;
       });
 
-      // Fetch Lyrics
-      setLyricsLoading(true);
-      const params = new URLSearchParams({
-        videoId: currentTrack.videoId,
-        title: currentTrack.title,
-        artist: currentTrack.artist,
-        duration: String(currentTrack.duration ?? 0),
-      });
-
-      try {
-        const res = await fetch(`/api/music/lyrics?${params.toString()}`);
-        const data = (await res.json()) as LyricsPayload;
-        if (!cancelled) setLyrics(data);
-      } catch {
+      // Fetch Lyrics (cached, so reopening a song or returning to it is instant)
+      const cached = lyricsCacheRef.current.get(currentTrack.videoId);
+      if (cached) {
+        setLyrics(cached);
+        setLyricsLoading(false);
+      } else {
+        setLyricsLoading(true);
+        setLyrics(null);
+        const payload = await fetchLyricsPayload(currentTrack);
+        lyricsCacheRef.current.set(currentTrack.videoId, payload);
         if (!cancelled) {
-          setLyrics({ synced: false, lines: [], plainText: null, source: 'none' });
+          setLyrics(payload);
+          setLyricsLoading(false);
         }
-      } finally {
-        if (!cancelled) setLyricsLoading(false);
+      }
+
+      // Warm the cache for the next song so its lyrics are in sync from the first beat
+      const upcoming = queueState.queue[queueState.currentIndex + 1];
+      if (upcoming && !lyricsCacheRef.current.has(upcoming.videoId)) {
+        void fetchLyricsPayload(upcoming).then((payload) => {
+          lyricsCacheRef.current.set(upcoming.videoId, payload);
+        });
       }
 
       // Metrolist Auto-Continue Radio: prefetch Up Nexts when near end of queue
@@ -1499,6 +1532,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     lyrics,
     lyricsLoading,
     history,
+    listenDays,
     likedTracks,
     isLiked,
     toggleLike,
