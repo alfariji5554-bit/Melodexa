@@ -19,6 +19,7 @@ import {
   EQUALIZER_PRESETS,
 } from '@/lib/metrolist/statsEngine';
 import type { EqualizerPreset } from '@/lib/metrolist/types';
+import { EqCurve } from './EqCurve';
 import { cn } from '@/lib/utils';
 
 const PRESET_KEYS = Object.keys(EQUALIZER_PRESETS) as Array<
@@ -85,10 +86,10 @@ export function EqualizerSheet({
           onClick={onClose}
         >
           <motion.div
-            initial={{ y: 40, opacity: 0.9 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0.9 }}
-            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ y: 56, opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 56, opacity: 0, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg max-h-[90vh] rounded-t-[28px] sm:rounded-[28px] bg-[var(--m3-surface)] border border-[var(--m3-border)] overflow-hidden flex flex-col shadow-2xl"
           >
@@ -169,10 +170,10 @@ export function EqualizerSheet({
 
               {/* 5-Band Frequency Contour Matrix */}
               <div className="rounded-3xl bg-black/[0.03] dark:bg-white/[0.04] p-4 sm:p-5 space-y-4">
-                <div className="flex items-center justify-between text-[11px] font-mono-nums text-slate-500 dark:text-slate-400">
-                  <span>+12 dB</span>
-                  <span>0 dB Reference</span>
-                  <span>-12 dB</span>
+                <div className="relative text-slate-500 dark:text-slate-400">
+                  <EqCurve bands={bands} className="w-full h-28" />
+                  <span className="absolute left-0 top-0 text-[10px] font-mono-nums">+12 dB</span>
+                  <span className="absolute left-0 bottom-0 text-[10px] font-mono-nums">-12 dB</span>
                 </div>
 
                 <div className="space-y-3.5">
@@ -190,9 +191,11 @@ export function EqualizerSheet({
                               className="absolute top-0 bottom-0 left-1/2 w-[1px] bg-black/20 dark:bg-white/25"
                               aria-hidden="true"
                             />
-                            <div
-                              className="h-full rounded-full bg-[var(--m3-primary)] transition-all duration-150"
-                              style={{ width: `${normalizedPct}%` }}
+                            <motion.div
+                              className="h-full w-full origin-left rounded-full bg-[var(--m3-primary)]"
+                              initial={false}
+                              animate={{ scaleX: normalizedPct / 100 }}
+                              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                             />
                           </div>
                           <span
