@@ -13,6 +13,7 @@ import {
   ListPlus,
   Loader2,
   MessageSquareQuote,
+  Quote,
   MoonStar,
   Pause,
   PictureInPicture2,
@@ -41,6 +42,7 @@ import { LyricsShareModal } from './LyricsShareModal';
 import { useMusic } from './MusicProvider';
 import { PlayerBackground } from './PlayerBackground';
 import { AudioVisualizer } from './AudioVisualizer';
+import { LyricPeek } from './LyricPeek';
 import { PlayerSlider } from './PlayerSlider';
 import { SyncedLyricsView } from './SyncedLyricsView';
 import { formatDuration } from '@/lib/metrolist/lyrics';
@@ -277,7 +279,19 @@ export function NowPlayingSheet() {
               <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 items-center my-auto min-w-0">
                 {/* Left Column: Tactile Artwork with Customizable Corner Radius & Swipe-to-Skip Gesture */}
                 <div className="flex flex-col items-center w-full min-w-0">
+                  <div className="relative w-full max-w-[264px] sm:max-w-[360px]">
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-x-6 -bottom-5 top-10 rounded-[40px] opacity-60 blur-2xl pointer-events-none"
+                    style={{
+                      backgroundImage: `url(${currentTrack.thumbnail})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                    }}
+                  />
                   <motion.div
+                    key={currentTrack.videoId}
+                    initial={{ opacity: 0, scale: 0.94, y: 12 }}
                     drag={settings.swipeToChangeTrack ? 'x' : false}
                     dragConstraints={{ left: 0, right: 0 }}
                     dragElastic={0.28}
@@ -289,13 +303,13 @@ export function NowPlayingSheet() {
                         prevTrack();
                       }
                     }}
-                    animate={{ scale: isPlaying ? 1 : 0.93 }}
+                    animate={{ opacity: 1, y: 0, scale: isPlaying ? 1 : 0.93 }}
                     transition={{ type: 'spring', stiffness: 260, damping: 24 }}
                     style={{ borderRadius: `${artRadiusPx}px` }}
                     data-testid="now-playing-artwork"
                     data-corner-radius={artRadiusPx}
                     className={cn(
-                      'w-full max-w-[264px] sm:max-w-[360px] aspect-square overflow-hidden shadow-2xl shadow-black/30 ring-1 ring-black/10 dark:ring-white/15',
+                      'relative w-full aspect-square overflow-hidden shadow-xl shadow-black/20 ring-1 ring-black/10 dark:ring-white/15',
                       settings.swipeToChangeTrack && 'cursor-grab active:cursor-grabbing touch-pan-y'
                     )}
                   >
@@ -307,6 +321,16 @@ export function NowPlayingSheet() {
                       sizeHint="lg"
                     />
                   </motion.div>
+                  </div>
+
+                  {lyrics?.synced && lyrics.lines.length > 0 && (
+                    <LyricPeek
+                      lines={lyrics.lines}
+                      currentTime={currentTime}
+                      offsetMs={settings.lyricsGlobalOffsetMs}
+                      onOpen={() => setNowPlayingTab('lyrics')}
+                    />
+                  )}
 
                   {settings.audioVisualizer && (
                     <div className="mt-5 h-10 w-full max-w-[264px] sm:max-w-[360px]">
@@ -702,7 +726,12 @@ export function NowPlayingSheet() {
               <div className="w-full max-w-2xl h-full flex flex-col py-2 min-h-0">
                 <div className="mb-2 flex items-center justify-between gap-3 shrink-0">
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
+                    <div className="flex items-center gap-2 text-[var(--m3-primary)] mb-0.5" aria-hidden="true">
+                      <span className="h-px w-6 bg-current opacity-60" />
+                      <Quote className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span className="h-px flex-1 max-w-16 bg-current opacity-30" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white truncate">
                       {currentTrack.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
@@ -710,7 +739,7 @@ export function NowPlayingSheet() {
                       {lyrics?.source && lyrics.source !== 'none' && (
                         <>
                           <span aria-hidden="true"> · </span>
-                          <span>Synced via {lyrics.source.toUpperCase()}</span>
+                          <span>Synced via {lyrics.source}</span>
                         </>
                       )}
                     </p>
@@ -723,7 +752,7 @@ export function NowPlayingSheet() {
                     className="h-10 px-3.5 rounded-full metro-surface text-xs font-semibold text-slate-800 dark:text-white hover:text-[var(--m3-primary)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                   >
                     <Share2 className="w-3.5 h-3.5 text-[var(--m3-primary)]" />
-                    <span>Share Card</span>
+                    <span>Share card</span>
                   </button>
                 </div>
 
