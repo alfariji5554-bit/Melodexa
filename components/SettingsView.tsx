@@ -7,6 +7,7 @@ import {
   AlignLeft,
   AlignRight,
   Check,
+  ChevronLeft,
   Database,
   Download,
   ExternalLink,
@@ -51,6 +52,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMusic } from './MusicProvider';
+import { COMMUNITY_LINKS } from './community';
 import { cn } from '@/lib/utils';
 import { LyricsSettingsPreview } from './SyncedLyricsView';
 import { EQUALIZER_PRESETS } from '@/lib/metrolist/statsEngine';
@@ -89,7 +91,6 @@ const REGIONS: { code: ContentRegion; label: string; native: string }[] = [
 ];
 
 const UI_STYLE_OPTIONS: { id: UiStyle; label: string; desc: string }[] = [
-  { id: 'material', label: 'Material', desc: 'Soft tonal surfaces' },
   { id: 'neobrutalism', label: 'Neobrutalism', desc: 'Ink outlines, offset shadows' },
   { id: 'paper', label: 'Paper', desc: 'Warm editorial surfaces' },
 ];
@@ -276,31 +277,6 @@ function PreferenceRow({
   );
 }
 
-const COMMUNITY_LINKS: Array<{
-  id: string;
-  label: string;
-  handle: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  // Kosong sesuai permintaan: isi handle dan href untuk mengaktifkan tautan.
-  { id: 'whatsapp', label: 'Saluran WhatsApp', handle: '', href: '', icon: MessageCircle },
-  {
-    id: 'tiktok',
-    label: 'TikTok',
-    handle: '@thisisgntng',
-    href: 'https://www.tiktok.com/@thisisgntng',
-    icon: Music2,
-  },
-  {
-    id: 'telegram',
-    label: 'Telegram',
-    handle: '@alfaxone1',
-    href: 'https://t.me/alfaxone1',
-    icon: Send,
-  },
-];
-
 export function SettingsView() {
   const {
     settings,
@@ -322,6 +298,7 @@ export function SettingsView() {
     openBackgroundPopup,
     closeBackgroundPopup,
     currentTrack,
+    setActiveTab,
   } = useMusic();
 
   const [activeCategory, setActiveCategory] = useState<SettingsCategory>('all');
@@ -409,6 +386,15 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6 pb-10 max-w-4xl mx-auto">
+      <button
+        type="button"
+        onClick={() => setActiveTab('you')}
+        data-testid="settings-back"
+        className="-mb-2 h-10 pl-2.5 pr-4 rounded-full inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+      >
+        <ChevronLeft className="w-4 h-4" />
+        <span>You</span>
+      </button>
       {/* Melodexa Material 3 Settings Top Bar */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -605,9 +591,9 @@ export function SettingsView() {
                   </p>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-1.5 pl-0 sm:pl-[54px]">
+              <div className="grid grid-cols-2 gap-1.5 pl-0 sm:pl-[54px]">
                 {UI_STYLE_OPTIONS.map((opt) => {
-                  const active = (settings.uiStyle || 'material') === opt.id;
+                  const active = (settings.uiStyle || 'paper') === opt.id;
                   return (
                     <button
                       key={opt.id}
