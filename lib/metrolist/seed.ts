@@ -124,12 +124,12 @@ export const SEED_TRACKS: Track[] = [
 ];
 
 export const DEFAULT_SETTINGS: PlayerSettings = {
-  theme: 'dark',
+  theme: 'light',
   pureBlack: false,
   dynamicColor: true,
   accentPreset: 'metrolist',
-  dockStyle: 'default',
-  uiStyle: 'material',
+  dockStyle: 'liquid-glass',
+  uiStyle: 'paper',
   smoothScroll: true,
   audioVisualizer: true,
   playerBackgroundStyle: 'GRADIENT',
