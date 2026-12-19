@@ -18,6 +18,8 @@ import {
   computeListeningStats,
   type StatsPeriod,
 } from '@/lib/metrolist/statsEngine';
+import { RecapReel, buildRecapSlides } from './RecapReel';
+import { computeStreak } from '@/lib/metrolist/streak';
 import { cn } from '@/lib/utils';
 
 const PERIODS: Array<{ id: StatsPeriod; label: string }> = [
@@ -39,10 +41,9 @@ const ARTIST_BAR_COLORS = [
 ];
 
 export function StatsView() {
-  const { history, likedTracks, playlists, playTrack, currentTrack } = useMusic();
+  const { history, listenDays, likedTracks, playlists, playTrack, currentTrack } = useMusic();
   const [period, setPeriod] = useState<StatsPeriod>('all');
   const [recapOpen, setRecapOpen] = useState(false);
-  const [recapSlide, setRecapSlide] = useState(0);
 
   const stats = useMemo(
     () =>
@@ -65,49 +66,10 @@ export function StatsView() {
   const topArtist = stats.topArtists[0] ?? null;
   const topSong = stats.topSongs[0] ?? null;
 
-  const recapSlides = [
-    {
-      id: 'time',
-      kicker: 'Your Listening Pulse',
-      headline: `${stats.totalMinutes} minutes`,
-      body: `Across ${stats.totalPlays} plays and ${stats.uniqueTracks} tracks. Your peak listening hour is ${stats.peakHourLabel}.`,
-      gradient: 'from-[#1E1B4B] via-[#312E81] to-[#09090D]',
-      artwork: topSong?.track.thumbnail ?? '',
-    },
-    {
-      id: 'artist',
-      kicker: 'Most Played Artist',
-      headline: topArtist ? topArtist.name : 'Still Exploring',
-      body: topArtist
-        ? `${topArtist.playCount} plays · ${topArtist.minutes} min (${topArtist.sharePct}% of your rotation).`
-        : 'Play a few tracks to unlock your top artist highlight.',
-      gradient: 'from-[#4C0519] via-[#881337] to-[#09090D]',
-      artwork: topArtist?.thumbnail ?? '',
-    },
-    {
-      id: 'song',
-      kicker: 'Number One Anthem',
-      headline: topSong ? topSong.track.title : 'No Anthem Yet',
-      body: topSong
-        ? `${topSong.track.artist} · Replayed ${topSong.playCount} times (${topSong.minutes} min).`
-        : 'Hit play on your favorite songs to crown your anthem.',
-      gradient: 'from-[#064E3B] via-[#0F766E] to-[#09090D]',
-      artwork: topSong?.track.thumbnail ?? '',
-    },
-    {
-      id: 'persona',
-      kicker: 'Sound Identity',
-      headline: stats.listeningPersona.title,
-      body: stats.listeningPersona.description,
-      gradient: 'from-[#3B0764] via-[#581C87] to-[#09090D]',
-      artwork: topSong?.track.thumbnail ?? '',
-    },
-  ];
+  const streak = useMemo(() => computeStreak(listenDays), [listenDays]);
+  const recapSlides = useMemo(() => buildRecapSlides(stats, streak), [stats, streak]);
 
-  const openRecap = () => {
-    setRecapSlide(0);
-    setRecapOpen(true);
-  };
+  const openRecap = () => setRecapOpen(true);
 
   return (
     <div data-testid="stats-view" className="space-y-6">
@@ -510,135 +472,7 @@ export function StatsView() {
         </>
       )}
 
-      {/* Interactive Year-in-Music Recap Story Reel Modal */}
-      <AnimatePresence>
-        {recapOpen && (
-          <motion.div
-            key="recap-story-modal"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Melodexa Listening Recap Story"
-            data-testid="recap-story-modal"
-            className="fixed inset-0 z-[80] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
-          >
-            <motion.div
-              key={`slide-${recapSlide}`}
-              initial={{ scale: 0.96, opacity: 0.5 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0.5 }}
-              transition={{ duration: 0.24 }}
-              className={cn(
-                'relative w-full max-w-sm aspect-[9/16] max-h-[84vh] rounded-[32px] overflow-hidden text-white p-6 flex flex-col justify-between shadow-2xl border border-white/15 bg-gradient-to-b',
-                recapSlides[recapSlide].gradient
-              )}
-            >
-              {/* Story Progress Bars */}
-              <div className="space-y-4 relative z-10">
-                <div className="grid grid-cols-4 gap-1.5">
-                  {recapSlides.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setRecapSlide(idx)}
-                      aria-label={`Jump to recap slide ${idx + 1}`}
-                      className="h-1 rounded-full bg-white/25 overflow-hidden"
-                    >
-                      <div
-                        className={cn(
-                          'h-full rounded-full bg-white transition-all duration-300',
-                          idx <= recapSlide ? 'w-full' : 'w-0'
-                        )}
-                      />
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-white/75">
-                    Melodexa Recap · {recapSlide + 1}/{recapSlides.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setRecapOpen(false)}
-                    aria-label="Close Recap Story"
-                    className="w-10 h-10 rounded-full bg-black/25 hover:bg-black/45 flex items-center justify-center transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Slide Visual & Narrative */}
-              <div className="relative z-10 flex flex-col items-center text-center gap-5 my-auto">
-                {recapSlides[recapSlide].artwork && (
-                  <div className="w-40 h-40 rounded-[28px] overflow-hidden shadow-2xl border border-white/20">
-                    <ArtworkImage
-                      src={recapSlides[recapSlide].artwork}
-                      alt={recapSlides[recapSlide].headline}
-                      className="w-full h-full"
-                      rounded=""
-                      sizeHint="lg"
-                    />
-                  </div>
-                )}
-
-                <div className="space-y-2 px-2">
-                  <p className="text-xs font-semibold text-white/75">
-                    {recapSlides[recapSlide].kicker}
-                  </p>
-                  <h3 className="text-3xl font-bold tracking-tight leading-tight text-balance">
-                    {recapSlides[recapSlide].headline}
-                  </h3>
-                  <p className="text-sm text-white/80 leading-relaxed">
-                    {recapSlides[recapSlide].body}
-                  </p>
-                </div>
-              </div>
-
-              {/* Story Navigation Footer */}
-              <div className="relative z-10 flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  disabled={recapSlide === 0}
-                  onClick={() => setRecapSlide((prev) => Math.max(0, prev - 1))}
-                  aria-label="Previous recap slide"
-                  className="h-11 px-4 rounded-full bg-white/15 hover:bg-white/25 disabled:opacity-30 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Prev</span>
-                </button>
-
-                {recapSlide < recapSlides.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRecapSlide((prev) =>
-                        Math.min(recapSlides.length - 1, prev + 1)
-                      )
-                    }
-                    aria-label="Next recap slide"
-                    className="h-11 px-5 rounded-full bg-white text-slate-950 text-xs font-bold inline-flex items-center gap-1 hover:brightness-95 transition-all"
-                  >
-                    <span>Next</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setRecapOpen(false)}
-                    className="h-11 px-5 rounded-full bg-white text-slate-950 text-xs font-bold inline-flex items-center gap-1 hover:brightness-95 transition-all"
-                  >
-                    <span>Done</span>
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <RecapReel open={recapOpen} onClose={() => setRecapOpen(false)} slides={recapSlides} />
     </div>
   );
 }
